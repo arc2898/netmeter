@@ -50,6 +50,55 @@
     font-size: 0.82em;
 }
 
+.netmeter-graph-item {
+    padding: 6px 10px 4px 10px;
+}
+
+.netmeter-graph-box {
+    min-width: 0;
+}
+
+.netmeter-graph-title {
+    font-weight: 600;
+}
+
+.netmeter-graph-total {
+    font-weight: 600;
+}
+
+.netmeter-graph {
+    margin: 2px 0;
+}
+
+.netmeter-legend-dot {
+    font-size: 0.72em;
+}
+
+.netmeter-graph-range {
+    font-size: 0.78em;
+}
+
+.netmeter-monochrome .netmeter-down,
+.netmeter-monochrome .netmeter-row-value.netmeter-down,
+.netmeter-monochrome .netmeter-legend-dot.netmeter-down {
+    color: #e0e0e0;
+}
+
+.netmeter-monochrome .netmeter-up,
+.netmeter-monochrome .netmeter-row-value.netmeter-up,
+.netmeter-monochrome .netmeter-legend-dot.netmeter-up {
+    color: #9a9a9a;
+}
+
+.netmeter-monochrome .netmeter-speed-icon {
+    color: #d6d6d6;
+}
+
+.netmeter-monochrome .netmeter-badge {
+    background-color: rgba(220, 220, 220, 0.16);
+    color: #e0e0e0;
+}
+
 .netmeter-bar {
     margin: 5px 0 2px 0;
 }

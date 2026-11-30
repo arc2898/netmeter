@@ -133,6 +133,15 @@ const breakdown = store.getBreakdown('2026-12-01', '2026-12-01');
 equal(breakdown.ifaces.get('wlan0').total, 1200, 'interface breakdown');
 equal(breakdown.networks.get('wifi:Home').total, 1200, 'network breakdown');
 
+const series = store.getDailySeries(new Date(2026, 11, 2), 3);
+equal(series.length, 3, 'daily series length');
+equal(series[0].key, '2026-11-30', 'daily series starts at requested day');
+equal(series[0].total, 0, 'daily series fills missing days with zero');
+equal(series[1].rx, 1500, 'daily series download total');
+equal(series[2].total, 350, 'daily series upload plus download');
+equal(store.getDailySeries(new Date(2026, 11, 2), 9999).length, 366,
+    'daily series clamps to one year');
+
 equal(store.getLifetime().total, 2150, 'lifetime total');
 equal(store.getRecordedDays(), 2, 'recorded days');
 

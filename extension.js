@@ -2,6 +2,7 @@
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
@@ -12,6 +13,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {formatBytes, formatPercent, formatRate, formatRateShort} from './lib/format.js';
+import {UsageGraph} from './lib/graph.js';
 import {NetworkMonitor, describeNetworkKey} from './lib/network.js';
 import {BAR_COLORS, UsageBar} from './lib/progressBar.js';
 import {ReminderManager} from './lib/reminders.js';
@@ -67,6 +69,7 @@ class NetMeterIndicator extends PanelMenu.Button {
         this._settings = settings;
         this._store = store;
         this._network = network;
+        this._monochrome = false;
 
         this._buildPanel();
         this._buildMenu();
@@ -118,14 +121,47 @@ class NetMeterIndicator extends PanelMenu.Button {
     }
 
     _icon(fileName, fallbackName, size, styleClass) {
-        const file = this._extension.dir.get_child('icons').get_child(fileName);
-        return new St.Icon({
-            gicon: Gio.icon_new_for_string(file.get_path()),
-            fallback_icon_name: fallbackName,
+        const icon = new St.Icon({
             icon_size: size,
             style_class: styleClass,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        this._setIconMode(icon, fileName, fallbackName);
+        return icon;
+    }
+
+    _setIconMode(icon, fileName, fallbackName) {
+        if (this._monochrome) {
+            icon.set_gicon(null);
+            icon.set_icon_name(fallbackName);
+            return;
+        }
+
+        const file = this._extension.dir.get_child('icons').get_child(fileName);
+        icon.set_icon_name(null);
+        icon.set_gicon(Gio.icon_new_for_string(file.get_path()));
+        icon.set_fallback_icon_name(fallbackName);
+    }
+
+    _applyIconMode() {
+        for (const group of [this._downGroup, this._upGroup,
+            this._headerDown, this._headerUp]) {
+            if (group)
+                this._setIconMode(group.icon, group.file, group.fallback);
+        }
+
+        const monoClass = 'netmeter-monochrome';
+        for (const actor of [this._panelBox, this.menu.box]) {
+            if (!actor)
+                continue;
+            if (this._monochrome)
+                actor.add_style_class_name(monoClass);
+            else
+                actor.remove_style_class_name(monoClass);
+        }
+
+        this._planBar?.setMonochrome(this._monochrome);
+        this._graph?.setMonochrome(this._monochrome);
     }
 
     _createPanelGroup(iconFile, fallbackName) {
@@ -149,7 +185,7 @@ class NetMeterIndicator extends PanelMenu.Button {
         label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         box.add_child(icon);
         box.add_child(label);
-        return {box, icon, label};
+        return {box, icon, label, file: iconFile, fallback: fallbackName};
     }
 
     _buildMenu() {
@@ -164,6 +200,11 @@ class NetMeterIndicator extends PanelMenu.Button {
         this.menu.addMenuItem(this._todayRow.item);
         this.menu.addMenuItem(this._weekRow.item);
         this.menu.addMenuItem(this._monthRow.item);
+
+        this._graphTopSeparator = new PopupMenu.PopupSeparatorMenuItem();
+        this.menu.addMenuItem(this._graphTopSeparator);
+        this._graphItem = this._buildGraphSection();
+        this.menu.addMenuItem(this._graphItem);
 
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this.menu.addMenuItem(this._createPlanSection());
@@ -227,7 +268,98 @@ class NetMeterIndicator extends PanelMenu.Button {
 
         box.add_child(titleBox);
         box.add_child(value);
-        return {box, value};
+        return {box, value, icon, file: iconFile, fallback: fallbackName};
+    }
+
+    _buildGraphSection() {
+        const item = this._menuItem('netmeter-graph-item');
+        const box = createBox({
+            style_class: 'netmeter-graph-box',
+            vertical: true,
+            x_expand: true,
+            spacing: 4,
+        });
+
+        const header = createBox({x_expand: true, spacing: 8});
+        this._graphTitle = new St.Label({
+            text: '',
+            style_class: 'netmeter-graph-title',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._graphTotal = new St.Label({
+            text: '',
+            style_class: 'netmeter-caption netmeter-graph-total',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        header.add_child(this._graphTitle);
+        header.add_child(this._graphTotal);
+
+        this._graph = new UsageGraph({height: 64, x_expand: true});
+
+        const footer = createBox({x_expand: true, spacing: 10});
+        const legend = createBox({x_expand: true, spacing: 10});
+        legend.add_child(this._legendItem('netmeter-down', _('Download')));
+        legend.add_child(this._legendItem('netmeter-up', _('Upload')));
+        this._graphRange = new St.Label({
+            text: '',
+            style_class: 'netmeter-caption netmeter-graph-range',
+            x_align: Clutter.ActorAlign.END,
+        });
+        footer.add_child(legend);
+        footer.add_child(this._graphRange);
+
+        box.add_child(header);
+        box.add_child(this._graph);
+        box.add_child(footer);
+        item.add_child(box);
+        return item;
+    }
+
+    _legendItem(colorClass, text) {
+        const box = createBox({spacing: 4, y_align: Clutter.ActorAlign.CENTER});
+        const dot = new St.Label({
+            text: '\u25cf',
+            style_class: `netmeter-legend-dot ${colorClass}`,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const label = new St.Label({
+            text,
+            style_class: 'netmeter-caption',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        box.add_child(dot);
+        box.add_child(label);
+        return box;
+    }
+
+    _refreshGraph(now = new Date()) {
+        if (!this._graph)
+            return;
+
+        const days = Math.max(7, this._settings.get_uint('graph-days'));
+        const series = this._store.getDailySeries(now, days);
+        this._graph.setSeries(series, this._monochrome);
+
+        this._graphTitle.text = GLib.dngettext(
+            'netmeter', 'Last %d day', 'Last %d days', days)
+            .replace('%d', String(days));
+
+        let total = 0;
+        for (const day of series)
+            total += day.total;
+
+        this._graphTotal.text = total > 0
+            ? `${_('Total')} ${formatBytes(total)}`
+            : '';
+
+        if (series.length) {
+            const first = formatDate(series[0].date);
+            const last = formatDate(series[series.length - 1].date);
+            this._graphRange.text = `${first} \u2013 ${last}`;
+        } else {
+            this._graphRange.text = '';
+        }
     }
 
     _createUsageRow(title) {
@@ -516,12 +648,16 @@ class NetMeterIndicator extends PanelMenu.Button {
 
         this._updatePlan(now);
         this.updateNetwork(now);
+        this._refreshGraph(now);
     }
 
     applySettings() {
         const showPanel = this._settings.get_boolean('show-panel');
         const showDownload = this._settings.get_boolean('panel-show-download');
         const showUpload = this._settings.get_boolean('panel-show-upload');
+        const showGraph = this._settings.get_boolean('show-graph');
+
+        this._monochrome = this._settings.get_boolean('monochrome-mode');
 
         this.visible = showPanel;
         this._downGroup.box.visible = showDownload;
@@ -530,6 +666,13 @@ class NetMeterIndicator extends PanelMenu.Button {
 
         if (!showDownload && !showUpload)
             this._fallbackIcon.icon_name = this._network.primary?.icon ?? 'network-transmit-receive-symbolic';
+
+        this._graphItem.visible = showGraph;
+        this._graphTopSeparator.visible = showGraph;
+        this._applyIconMode();
+
+        if (showGraph)
+            this._refreshGraph(new Date());
     }
 });
 
@@ -639,6 +782,9 @@ export default class NetMeterExtension extends Extension {
         case 'show-panel':
         case 'panel-show-download':
         case 'panel-show-upload':
+        case 'monochrome-mode':
+        case 'show-graph':
+        case 'graph-days':
             this._indicator.applySettings();
             break;
         case 'consider-guess-metered':

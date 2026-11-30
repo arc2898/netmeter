@@ -145,7 +145,37 @@ export default class NetMeterPreferences extends ExtensionPreferences {
         settings.bind('panel-show-upload', showUpload, 'active', Gio.SettingsBindFlags.DEFAULT);
         settings.bind('show-panel', showUpload, 'sensitive', Gio.SettingsBindFlags.DEFAULT);
         panelGroup.add(showUpload);
+
+        const monochrome = new Adw.SwitchRow({
+            title: _('Monochrome icons'),
+            subtitle: _('Use neutral symbolic icons instead of the coloured download and upload icons.'),
+        });
+        settings.bind('monochrome-mode', monochrome, 'active', Gio.SettingsBindFlags.DEFAULT);
+        panelGroup.add(monochrome);
         page.add(panelGroup);
+
+        const menuGroup = new Adw.PreferencesGroup({
+            title: _('Popup menu'),
+            description: _('Choose what the menu shows when you click the panel item.'),
+        });
+
+        const showGraph = new Adw.SwitchRow({
+            title: _('Show usage graph'),
+            subtitle: _('Recent daily download and upload totals.'),
+        });
+        settings.bind('show-graph', showGraph, 'active', Gio.SettingsBindFlags.DEFAULT);
+        menuGroup.add(showGraph);
+
+        const graphDays = spinRow({
+            title: _('Graph history (days)'),
+            subtitle: _('Number of days shown in the graph.'),
+            lower: 7,
+            upper: 60,
+        });
+        bindUint(settings, 'graph-days', graphDays);
+        settings.bind('show-graph', graphDays, 'sensitive', Gio.SettingsBindFlags.DEFAULT);
+        menuGroup.add(graphDays);
+        page.add(menuGroup);
 
         const monitorGroup = new Adw.PreferencesGroup({
             title: _('Monitoring'),

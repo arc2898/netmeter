@@ -21,6 +21,10 @@ hotspot) is used heavily.
 - Live download and upload speed in the panel, with compact units.
 - Custom coloured download/upload icons in fixed-width slots, so the top bar
   does not jump or resize as speeds change.
+- Optional **monochrome mode**: neutral symbolic panel icons and grey graph,
+  progress and menu accents instead of the coloured ones.
+- **Usage graph** in the menu: grouped daily download/upload bars for the last
+  7–60 days.
 - Daily, weekly and monthly download/upload totals.
 - Monthly data plan with configurable cap, billing day and metered direction.
 - Progress bar that changes colour as you approach the cap.
@@ -86,6 +90,9 @@ gnome-extensions prefs netmeter@gnome-extensions.local
 | --- | --- |
 | Show NetMeter in the top bar | Hide the panel entry without stopping tracking. |
 | Show download / upload speed | Choose which directions appear in the panel. |
+| Monochrome icons | Use neutral symbolic icons instead of the coloured ones. |
+| Show usage graph | Show recent daily download/upload bars in the menu. |
+| Graph history | Number of days (7–60) plotted in the graph. |
 | Sample interval | 1–10 seconds. One second is responsive; larger values use less CPU. |
 | Ignored interfaces | Shell wildcards. Defaults skip loopback, VPN and container interfaces to avoid double counting. |
 | Keep history | Days of daily records to retain. |

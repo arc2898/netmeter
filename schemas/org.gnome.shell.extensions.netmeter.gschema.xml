@@ -18,6 +18,21 @@
       <default>true</default>
       <summary>Show upload speed in the panel</summary>
     </key>
+    <key name="monochrome-mode" type="b">
+      <default>false</default>
+      <summary>Use monochrome panel icons</summary>
+      <description>Show symbolic monochrome icons instead of coloured download/upload icons in the panel and menu.</description>
+    </key>
+    <key name="show-graph" type="b">
+      <default>true</default>
+      <summary>Show usage graph in the menu</summary>
+      <description>Display a recent daily download/upload graph in the popup menu.</description>
+    </key>
+    <key name="graph-days" type="u">
+      <default>14</default>
+      <range min="7" max="60"/>
+      <summary>Number of days shown in the usage graph</summary>
+    </key>
 
     <!-- Sampling -->
     <key name="sample-interval" type="u">
