@@ -9,6 +9,10 @@ It also sends reminders: data-cap warnings, an optional daily summary, a
 weekly summary, and warnings when a metered network (for example a phone
 hotspot) is used heavily.
 
+<p align="center">
+  <img src="screenshots/preview.png" alt="NetMeter in the GNOME Shell top bar" width="500">
+</p>
+
 ![GNOME Shell 45–51](https://img.shields.io/badge/GNOME%20Shell-45--51-4a86cf)
 ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
