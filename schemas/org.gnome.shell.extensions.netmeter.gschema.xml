@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+
+  <schema id="org.gnome.shell.extensions.netmeter"
+          path="/org/gnome/shell/extensions/netmeter/">
+
+    <!-- Panel -->
+    <key name="show-panel" type="b">
+      <default>true</default>
+      <summary>Show NetMeter in the top bar</summary>
+      <description>Whether the NetMeter panel indicator is visible.</description>
+    </key>
+    <key name="panel-show-download" type="b">
+      <default>true</default>
+      <summary>Show download speed in the panel</summary>
+    </key>
+    <key name="panel-show-upload" type="b">
+      <default>true</default>
+      <summary>Show upload speed in the panel</summary>
+    </key>
+
+    <!-- Sampling -->
+    <key name="sample-interval" type="u">
+      <default>1</default>
+      <range min="1" max="10"/>
+      <summary>Sampling interval in seconds</summary>
+      <description>How often network counters are sampled. Lower values make the speed display more responsive.</description>
+    </key>
+    <key name="exclude-interfaces" type="as">
+      <default>['lo', 'docker*', 'veth*', 'br-*', 'virbr*', 'tun*', 'tap*', 'wg*', 'zt*', 'p2p-dev-*', 'dummy*']</default>
+      <summary>Interfaces to ignore</summary>
+      <description>Shell-style wildcard patterns for network interfaces that should not be counted (for example, VPN or container interfaces that would double-count traffic).</description>
+    </key>
+    <key name="retention-days" type="u">
+      <default>400</default>
+      <range min="30" max="3650"/>
+      <summary>How many days of history to keep</summary>
+    </key>
+
+    <!-- Data plan -->
+    <key name="cap-enabled" type="b">
+      <default>false</default>
+      <summary>Enable a monthly data cap</summary>
+    </key>
+    <key name="data-cap-bytes" type="x">
+      <default>0</default>
+      <summary>Monthly data cap in bytes</summary>
+      <description>Set to 0 to disable the cap. The value is stored in bytes; the preferences window edits it in GB.</description>
+    </key>
+    <key name="cap-direction" type="s">
+      <choices>
+        <choice value="both"/>
+        <choice value="download"/>
+        <choice value="upload"/>
+      </choices>
+      <default>'both'</default>
+      <summary>Which traffic counts against the data cap</summary>
+    </key>
+    <key name="billing-day" type="u">
+      <default>1</default>
+      <range min="1" max="28"/>
+      <summary>Billing cycle start day</summary>
+      <description>Day of the month on which the data plan resets. Limited to 28 so it exists in every month.</description>
+    </key>
+
+    <!-- Reminders -->
+    <key name="notify-thresholds" type="b">
+      <default>true</default>
+      <summary>Notify when the data cap is nearly reached</summary>
+    </key>
+    <key name="warn-threshold" type="u">
+      <default>80</default>
+      <range min="1" max="100"/>
+      <summary>Warning threshold (percent of cap)</summary>
+    </key>
+    <key name="critical-threshold" type="u">
+      <default>95</default>
+      <range min="1" max="100"/>
+      <summary>Critical threshold (percent of cap)</summary>
+    </key>
+    <key name="notify-daily-summary" type="b">
+      <default>true</default>
+      <summary>Send a daily usage summary</summary>
+    </key>
+    <key name="daily-summary-hour" type="u">
+      <default>20</default>
+      <range min="0" max="23"/>
+      <summary>Hour of the day for the daily summary</summary>
+    </key>
+    <key name="notify-weekly-summary" type="b">
+      <default>false</default>
+      <summary>Send a weekly usage summary on Monday</summary>
+    </key>
+    <key name="notify-metered" type="b">
+      <default>true</default>
+      <summary>Warn when a metered network is used heavily</summary>
+    </key>
+    <key name="metered-warn-mb" type="u">
+      <default>250</default>
+      <range min="1" max="1000000"/>
+      <summary>Metered network daily warning threshold in MB</summary>
+    </key>
+    <key name="consider-guess-metered" type="b">
+      <default>true</default>
+      <summary>Treat "guessed" metered networks as metered</summary>
+      <description>NetworkManager often marks phone hotspots as "probably metered". Enable this to receive metered warnings for those networks too.</description>
+    </key>
+
+    <!-- Internal -->
+    <key name="reset-counter" type="u">
+      <default>0</default>
+      <summary>Internal reset request counter</summary>
+      <description>Incremented by the preferences window to ask the running extension to clear its statistics.</description>
+    </key>
+  </schema>
+
+</schemalist>
