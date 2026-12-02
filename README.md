@@ -71,13 +71,13 @@ You can also build only:
 
 ```bash
 make pack
-# dist/netmeter@gnome-extensions.local.shell-extension.zip
+# dist/netmeter@arc2898.github.io.shell-extension.zip
 ```
 
 and install the zip from the Extensions app, or with:
 
 ```bash
-gnome-extensions install --force dist/netmeter@gnome-extensions.local.shell-extension.zip
+gnome-extensions install --force dist/netmeter@arc2898.github.io.shell-extension.zip
 ```
 
 ## Settings
@@ -85,7 +85,7 @@ gnome-extensions install --force dist/netmeter@gnome-extensions.local.shell-exte
 Open the menu and choose **Preferences**, or run:
 
 ```bash
-gnome-extensions prefs netmeter@gnome-extensions.local
+gnome-extensions prefs netmeter@arc2898.github.io
 ```
 
 ### General
@@ -169,6 +169,7 @@ re-enabled (still within the same boot).
 
 ```bash
 make pack     # build the extension zip
+make ego      # build the zip to upload to extensions.gnome.org
 make install  # build + install + try to enable
 make test     # run the GLib/GJS logic tests
 make clean
@@ -181,8 +182,8 @@ GNOME session.
 ## Uninstall
 
 ```bash
-gnome-extensions disable netmeter@gnome-extensions.local
-gnome-extensions uninstall netmeter@gnome-extensions.local
+gnome-extensions disable netmeter@arc2898.github.io
+gnome-extensions uninstall netmeter@arc2898.github.io
 rm -rf ~/.local/share/netmeter
 ```
 

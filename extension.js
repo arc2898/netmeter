@@ -662,6 +662,12 @@ class NetMeterIndicator extends PanelMenu.Button {
             this._refreshAppMenus(now);
     }
 
+    destroy() {
+        this._appDescriptions?.clear();
+        this._activeApps = [];
+        super.destroy();
+    }
+
     updateApps(active) {
         this._activeApps = Array.isArray(active) ? active : [];
         if (this.menu.isOpen)

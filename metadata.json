@@ -1,7 +1,7 @@
 {
   "name": "NetMeter",
   "description": "Monitor download and upload usage in the top bar with a recent-usage graph, per-app and per-network totals, data caps, reminders, and an optional monochrome panel mode.",
-  "uuid": "netmeter@gnome-extensions.local",
+  "uuid": "netmeter@arc2898.github.io",
   "settings-schema": "org.gnome.shell.extensions.netmeter",
   "gettext-domain": "netmeter",
   "shell-version": [
@@ -13,6 +13,6 @@
     "50",
     "51"
   ],
-  "version-name": "1.2.0",
+  "version-name": "1.2.1",
   "url": "https://github.com/arc2898/netmeter"
 }

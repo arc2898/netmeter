@@ -1,11 +1,12 @@
-UUID := netmeter@gnome-extensions.local
+UUID := netmeter@arc2898.github.io
 DIST := dist
 BUILD := build
 ZIP := $(DIST)/$(UUID).shell-extension.zip
+EGO_ZIP := $(DIST)/$(UUID).ego.zip
 XDG_DATA_HOME ?= $(HOME)/.local/share
 DEST ?= $(XDG_DATA_HOME)/gnome-shell/extensions/$(UUID)
 
-.PHONY: all pack install enable uninstall test clean
+.PHONY: all pack ego install enable uninstall test clean
 
 all: pack
 
@@ -17,6 +18,11 @@ pack:
 	glib-compile-schemas $(BUILD)/schemas
 	cd $(BUILD) && zip -qr ../$(ZIP) .
 	@echo "Built $(ZIP)"
+
+ego: pack
+	rm -f $(EGO_ZIP)
+	cd $(BUILD) && zip -qr ../$(EGO_ZIP) . -x 'schemas/gschemas.compiled'
+	@echo "Built $(EGO_ZIP) for extensions.gnome.org"
 
 install: pack
 	rm -rf "$(DEST)"

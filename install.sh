@@ -2,7 +2,7 @@
 # Build and install NetMeter for the current user.
 set -euo pipefail
 
-UUID="netmeter@gnome-extensions.local"
+UUID="netmeter@arc2898.github.io"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$ROOT/build"
 DEST="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$UUID"
