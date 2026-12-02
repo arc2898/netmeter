@@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
 import {formatBytes, formatPercent, formatRate, formatRateShort} from '../lib/format.js';
+import {describeAppKey, parseSsOutput} from '../lib/apps.js';
 import {NetworkMonitor, describeNetworkKey, networkKeyType} from '../lib/network.js';
 import {ReminderManager} from '../lib/reminders.js';
 import {NetworkSampler} from '../lib/sampler.js';
@@ -141,6 +142,21 @@ equal(series[1].rx, 1500, 'daily series download total');
 equal(series[2].total, 350, 'daily series upload plus download');
 equal(store.getDailySeries(new Date(2026, 11, 2), 9999).length, 366,
     'daily series clamps to one year');
+
+store.addAppUsage('2026-12-01', 'app:brave-origin.desktop', 900, 100);
+store.addAppUsage('2026-12-01', 'app:brave-origin.desktop', 100, 100);
+store.addAppUsage('2026-12-01', 'proc:curl', 10, 20);
+store.addAppUsage('2026-12-01', '__proto__', 5000, 5000);
+store.addAppUsage('2026-12-01', 'app:empty.desktop', 0, 0);
+
+const appBreakdown = store.getBreakdown('2026-12-01', '2026-12-01');
+equal(appBreakdown.apps.get('app:brave-origin.desktop').total, 1200,
+    'app usage accumulates per app');
+equal(appBreakdown.apps.get('proc:curl').rx, 10, 'app usage tracks download');
+equal(appBreakdown.apps.has('__proto__'), false, 'app usage rejects __proto__');
+equal(appBreakdown.apps.has('app:empty.desktop'), false,
+    'app usage ignores zero deltas');
+equal(appBreakdown.rx, 1500, 'app usage does not change range totals');
 
 equal(store.getLifetime().total, 2150, 'lifetime total');
 equal(store.getRecordedDays(), 2, 'recorded days');
@@ -327,6 +343,33 @@ try {
 } finally {
     monitor?.destroy();
 }
+
+// ---------------------------------------------------------------------------
+// Per-app traffic parsing
+
+const ssSample = [
+    'State Recv-Q Send-Q Local Address:Port Peer Address:Port Process',
+    'ESTAB 0 0 10.0.0.5:54321 93.184.216.34:443 users:(("brave",pid=4242,fd=7))',
+    '\t cubic bytes_sent:1000 bytes_received:5000',
+    'ESTAB 0 0 127.0.0.1:5037 127.0.0.1:50770 users:(("adb",pid=26075,fd=4))',
+    '\t cubic bytes_sent:8 bytes_received:22',
+    'ESTAB 0 0 10.0.0.5:54322 93.184.216.35:443 users:(("curl",pid=99,fd=3))',
+    '\t cubic bytes_sent:400 bytes_received:600',
+].join('\n');
+
+const sockets = parseSsOutput(ssSample);
+equal(sockets.length, 2, 'ss parser ignores loopback sockets');
+equal(sockets[0].pid, 4242, 'ss parser reads pid');
+equal(sockets[0].process, 'brave', 'ss parser reads process name');
+equal(sockets[0].rx, 5000, 'ss parser reads received bytes');
+equal(sockets[0].tx, 1000, 'ss parser reads sent bytes');
+equal(sockets[1].process, 'curl', 'ss parser handles multiple sockets');
+equal(parseSsOutput('').length, 0, 'ss parser handles empty output');
+
+equal(describeAppKey('app:brave-origin.desktop').key,
+    'app:brave-origin.desktop', 'app key round-trips');
+equal(describeAppKey('proc:some-process').name, 'Some Process',
+    'process key is prettified');
 
 // ---------------------------------------------------------------------------
 

@@ -51,6 +51,11 @@
       <range min="30" max="3650"/>
       <summary>How many days of history to keep</summary>
     </key>
+    <key name="track-apps" type="b">
+      <default>true</default>
+      <summary>Track per-application data usage</summary>
+      <description>Polls ss to attribute TCP traffic to the owning application and shows app icons from the current icon theme. UDP/QUIC traffic and processes owned by other users are not counted.</description>
+    </key>
 
     <!-- Data plan -->
     <key name="cap-enabled" type="b">

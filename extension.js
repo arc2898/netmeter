@@ -13,6 +13,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {formatBytes, formatPercent, formatRate, formatRateShort} from './lib/format.js';
+import {AppMonitor, describeAppKey} from './lib/apps.js';
 import {UsageGraph} from './lib/graph.js';
 import {NetworkMonitor, describeNetworkKey} from './lib/network.js';
 import {BAR_COLORS, UsageBar} from './lib/progressBar.js';
@@ -70,6 +71,8 @@ class NetMeterIndicator extends PanelMenu.Button {
         this._store = store;
         this._network = network;
         this._monochrome = false;
+        this._activeApps = [];
+        this._appDescriptions = new Map();
 
         this._buildPanel();
         this._buildMenu();
@@ -78,6 +81,7 @@ class NetMeterIndicator extends PanelMenu.Button {
             if (isOpen) {
                 const now = new Date();
                 this._network.refresh();
+                this._extension._appMonitor?.refresh();
                 this.updateStats(now);
                 this._updateDetails(now);
             }
@@ -211,6 +215,11 @@ class NetMeterIndicator extends PanelMenu.Button {
 
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this.menu.addMenuItem(this._createNetworkSection());
+
+        this._appsUsing = new PopupMenu.PopupSubMenuMenuItem(_('Using now'));
+        this._appsUsage = new PopupMenu.PopupSubMenuMenuItem(_('Data usage by app'));
+        this.menu.addMenuItem(this._appsUsing);
+        this.menu.addMenuItem(this._appsUsage);
 
         this._details = new PopupMenu.PopupSubMenuMenuItem(_('Breakdown'));
         this.menu.addMenuItem(this._details);
@@ -649,6 +658,141 @@ class NetMeterIndicator extends PanelMenu.Button {
         this._updatePlan(now);
         this.updateNetwork(now);
         this._refreshGraph(now);
+        if (this.menu.isOpen)
+            this._refreshAppMenus(now);
+    }
+
+    updateApps(active) {
+        this._activeApps = Array.isArray(active) ? active : [];
+        if (this.menu.isOpen)
+            this._refreshAppMenus(new Date());
+    }
+
+    _describeApp(key) {
+        let info = this._appDescriptions.get(key);
+        if (!info) {
+            info = describeAppKey(key);
+            this._appDescriptions.set(key, info);
+        }
+        return info;
+    }
+
+    _setAppIcon(icon, info) {
+        if (info.gicon) {
+            icon.set_icon_name(null);
+            icon.set_gicon(info.gicon);
+        } else {
+            icon.set_gicon(null);
+            icon.set_icon_name(info.iconName ?? 'application-x-executable');
+        }
+    }
+
+    _addAppHeader(menu, text) {
+        const item = new PopupMenu.PopupMenuItem(text, {reactive: false});
+        item.add_style_class_name('netmeter-app-header');
+        menu.addMenuItem(item);
+    }
+
+    _addAppEmptyRow(menu, text) {
+        const item = new PopupMenu.PopupMenuItem(text, {reactive: false});
+        item.add_style_class_name('netmeter-app-empty');
+        menu.addMenuItem(item);
+    }
+
+    _createAppRow() {
+        const item = this._menuItem('netmeter-app-row');
+        const box = createBox({x_expand: true, spacing: 8});
+
+        const icon = new St.Icon({
+            icon_size: 16,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        const label = new St.Label({
+            style_class: 'netmeter-app-name',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+
+        const values = createBox({
+            vertical: true,
+            x_align: Clutter.ActorAlign.END,
+        });
+        const primary = new St.Label({
+            style_class: 'netmeter-app-value',
+            x_align: Clutter.ActorAlign.END,
+        });
+        const secondary = new St.Label({
+            style_class: 'netmeter-caption',
+            x_align: Clutter.ActorAlign.END,
+        });
+        values.add_child(primary);
+        values.add_child(secondary);
+
+        box.add_child(icon);
+        box.add_child(label);
+        box.add_child(values);
+        item.add_child(box);
+
+        return {item, icon, label, primary, secondary};
+    }
+
+    _refreshAppMenus(now = new Date()) {
+        if (!this._appsUsing || !this._appsUsage)
+            return;
+
+        const trackApps = this._settings.get_boolean('track-apps');
+        this._appsUsing.visible = trackApps;
+        this._appsUsage.visible = trackApps;
+        if (!trackApps)
+            return;
+
+        const usingMenu = this._appsUsing.menu;
+        usingMenu.removeAll();
+        const active = this._activeApps ?? [];
+        if (!active.length) {
+            this._addAppEmptyRow(usingMenu,
+                _('No app traffic in the last few seconds'));
+        } else {
+            for (const app of active.slice(0, 8)) {
+                const row = this._createAppRow();
+                row.label.text = app.name;
+                row.primary.text = `\u2193 ${formatRateShort(app.rxSpeed)}`;
+                row.secondary.text = `\u2191 ${formatRateShort(app.txSpeed)}`;
+                row.primary.add_style_class_name('netmeter-down');
+                row.secondary.add_style_class_name('netmeter-up');
+                this._setAppIcon(row.icon, app);
+                usingMenu.addMenuItem(row.item);
+            }
+        }
+
+        const usageMenu = this._appsUsage.menu;
+        usageMenu.removeAll();
+        const day = dateKey(now);
+        const breakdown = this._store.getBreakdown(day, day);
+        const entries = [];
+        for (const [key, item] of breakdown.apps) {
+            const info = this._describeApp(key);
+            entries.push({...info, key, rx: item.rx, tx: item.tx, total: item.total});
+        }
+        entries.sort((a, b) => b.total - a.total);
+
+        if (!entries.length) {
+            this._addAppEmptyRow(usageMenu, _('No app usage recorded yet'));
+            return;
+        }
+
+        this._addAppHeader(usageMenu, _('Today'));
+        for (const app of entries.slice(0, 10)) {
+            const row = this._createAppRow();
+            row.label.text = app.name;
+            row.primary.text = formatBytes(app.total);
+            row.secondary.text =
+                `\u2193 ${formatBytes(app.rx, {short: true})}` +
+                ` \u00b7 \u2191 ${formatBytes(app.tx, {short: true})}`;
+            this._setAppIcon(row.icon, app);
+            usageMenu.addMenuItem(row.item);
+        }
     }
 
     applySettings() {
@@ -656,6 +800,7 @@ class NetMeterIndicator extends PanelMenu.Button {
         const showDownload = this._settings.get_boolean('panel-show-download');
         const showUpload = this._settings.get_boolean('panel-show-upload');
         const showGraph = this._settings.get_boolean('show-graph');
+        const trackApps = this._settings.get_boolean('track-apps');
 
         this._monochrome = this._settings.get_boolean('monochrome-mode');
 
@@ -669,6 +814,8 @@ class NetMeterIndicator extends PanelMenu.Button {
 
         this._graphItem.visible = showGraph;
         this._graphTopSeparator.visible = showGraph;
+        this._appsUsing.visible = trackApps;
+        this._appsUsage.visible = trackApps;
         this._applyIconMode();
 
         if (showGraph)
@@ -712,6 +859,9 @@ export default class NetMeterExtension extends Extension {
         });
         Main.panel.addToStatusArea(this.uuid, this._indicator, 0, 'right');
 
+        this._appMonitor = null;
+        this._applyAppTracking();
+
         this._settingsId = this._settings.connect('changed', (_settings, key) => {
             this._onSettingChanged(key);
         });
@@ -726,6 +876,9 @@ export default class NetMeterExtension extends Extension {
             this._settings.disconnect(this._settingsId);
             this._settingsId = 0;
         }
+
+        this._appMonitor?.destroy();
+        this._appMonitor = null;
 
         this._sampler?.destroy();
         this._sampler = null;
@@ -742,6 +895,24 @@ export default class NetMeterExtension extends Extension {
 
         this._reminders = null;
         this._settings = null;
+    }
+
+    _applyAppTracking() {
+        if (!this._settings)
+            return;
+
+        const enabled = this._settings.get_boolean('track-apps');
+        if (enabled && !this._appMonitor) {
+            this._appMonitor = new AppMonitor({
+                store: this._store,
+                onUpdate: active => this._indicator?.updateApps(active),
+            });
+            this._appMonitor.start();
+        } else if (!enabled && this._appMonitor) {
+            this._appMonitor.destroy();
+            this._appMonitor = null;
+            this._indicator?.updateApps([]);
+        }
     }
 
     _onTick(down, up) {
@@ -789,6 +960,10 @@ export default class NetMeterExtension extends Extension {
             break;
         case 'consider-guess-metered':
             this._network.refresh();
+            break;
+        case 'track-apps':
+            this._applyAppTracking();
+            this._indicator.applySettings();
             break;
         case 'retention-days':
             this._store.retentionDays = this._settings.get_uint('retention-days');

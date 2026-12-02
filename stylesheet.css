@@ -78,6 +78,32 @@
     font-size: 0.78em;
 }
 
+.netmeter-app-row {
+    padding: 3px 8px;
+}
+
+.netmeter-app-name {
+    font-weight: 600;
+}
+
+.netmeter-app-value {
+    font-size: 0.9em;
+    font-weight: 600;
+}
+
+.netmeter-app-header {
+    font-size: 0.76em;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.55);
+    padding-top: 4px;
+    padding-bottom: 1px;
+}
+
+.netmeter-app-empty {
+    font-size: 0.85em;
+    color: rgba(255, 255, 255, 0.55);
+}
+
 .netmeter-monochrome .netmeter-down,
 .netmeter-monochrome .netmeter-row-value.netmeter-down,
 .netmeter-monochrome .netmeter-legend-dot.netmeter-down {

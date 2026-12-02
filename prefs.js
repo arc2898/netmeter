@@ -202,6 +202,13 @@ export default class NetMeterPreferences extends ExtensionPreferences {
         });
         bindUint(settings, 'retention-days', retention);
         monitorGroup.add(retention);
+
+        const trackApps = new Adw.SwitchRow({
+            title: _('Track data usage by app'),
+            subtitle: _('Attributes TCP traffic to applications using ss. App icons follow your icon theme; UDP/QUIC traffic is not counted.'),
+        });
+        settings.bind('track-apps', trackApps, 'active', Gio.SettingsBindFlags.DEFAULT);
+        monitorGroup.add(trackApps);
         page.add(monitorGroup);
 
         const meteredGroup = new Adw.PreferencesGroup({

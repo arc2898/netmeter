@@ -3,7 +3,8 @@
 NetMeter lives in the top bar and shows live download/upload speeds. Click it
 for usage totals for **today**, **this week** and **this month**, a monthly
 **data-cap progress bar**, the current **Wi-Fi / provider**, per-network usage,
-and a detailed breakdown by interface and network.
+a recent-usage graph, per-app usage, and a detailed breakdown by interface and
+network.
 
 It also sends reminders: data-cap warnings, an optional daily summary, a
 weekly summary, and warnings when a metered network (for example a phone
@@ -29,6 +30,9 @@ hotspot) is used heavily.
 - Monthly data plan with configurable cap, billing day and metered direction.
 - Progress bar that changes colour as you approach the cap.
 - Per-network usage by Wi-Fi SSID, Ethernet connection or mobile connection.
+- **Per-app usage**: an *Using now* list with each app's live download/upload
+  speed, and a *Data usage by app* list of today's totals. Icons come from each
+  app's desktop entry, so they follow your icon theme.
 - Current network name, Wi-Fi signal strength and a **Metered** badge.
 - Breakdown submenu: lifetime, per-interface and per-network totals.
 - Reminders:
@@ -96,6 +100,7 @@ gnome-extensions prefs netmeter@gnome-extensions.local
 | Sample interval | 1–10 seconds. One second is responsive; larger values use less CPU. |
 | Ignored interfaces | Shell wildcards. Defaults skip loopback, VPN and container interfaces to avoid double counting. |
 | Keep history | Days of daily records to retain. |
+| Track data usage by app | Attribute TCP traffic to the owning application. |
 | Treat guessed metered networks as metered | NetworkManager marks many hotspots as “probably metered”. |
 | Warn about heavy metered use | Enables the metered warning; set the MB/day threshold below it. |
 
@@ -124,9 +129,25 @@ interval and stores only the deltas. Data is kept per local calendar day in:
 ~/.local/share/netmeter/stats.json
 ```
 
-Each day record contains totals plus per-interface and per-network subtotals,
-so weekly, monthly and per-provider views are derived without a separate
-database.
+Each day record contains totals plus per-interface, per-network and per-app
+subtotals, so weekly, monthly, per-provider and per-app views are derived
+without a separate database.
+
+### Per-app attribution
+
+NetMeter polls `ss -tinp` for the current user's established TCP sockets and
+reads the kernel's cumulative `bytes_sent` / `bytes_received` counters from
+`TCP_INFO`. It maps each socket's PID to its `.desktop` entry (including
+Flatpak apps) to get a name and icon, then stores only the delta per app.
+
+These numbers are best-effort:
+
+- UDP and QUIC traffic (HTTP/3, many video calls) has no socket byte counters
+  in `ss`, so it is not attributed to an app.
+- Only processes owned by the logged-in user are visible without root.
+- Traffic between two processes on the same machine (loopback) is ignored.
+- Sockets open while NetMeter starts are baselined, so bytes transferred
+  before the first poll are not counted.
 
 Network attribution uses NetworkManager’s active device for each interface:
 
@@ -153,8 +174,9 @@ make test     # run the GLib/GJS logic tests
 make clean
 ```
 
-The test suite exercises date/billing-cycle math, formatting, the usage store
-and reminder decisions without needing a running GNOME session.
+The test suite exercises date/billing-cycle math, formatting, the usage store,
+reminder decisions, and the `ss` per-app parser without needing a running
+GNOME session.
 
 ## Uninstall
 
@@ -173,6 +195,8 @@ rm -rf ~/.local/share/netmeter
 - Speeds are sampled, so very short bursts may be smoothed out.
 - The data-cap feature is a local estimate, not a reading from your ISP.
 - Counting multiple active interfaces adds them together for the panel speed.
+- Per-app usage only covers TCP traffic from your own processes; UDP/QUIC is
+  not attributed, and the daily app total can be lower than the overall total.
 
 ## Credits
 
