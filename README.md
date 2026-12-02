@@ -14,7 +14,7 @@ hotspot) is used heavily.
   <img src="screenshots/preview.png" alt="NetMeter in the GNOME Shell top bar" width="500">
 </p>
 
-![GNOME Shell 45–51](https://img.shields.io/badge/GNOME%20Shell-45--51-4a86cf)
+![GNOME Shell 46–51](https://img.shields.io/badge/GNOME%20Shell-46--51-4a86cf)
 ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
 ## Features
@@ -45,7 +45,7 @@ hotspot) is used heavily.
 
 ## Requirements
 
-- GNOME Shell 45 or newer (tested against GNOME Shell 51).
+- GNOME Shell 46 or newer (tested against GNOME Shell 51).
 - NetworkManager for SSID, signal and metered detection. Usage counting still
   works without it.
 - `glib-compile-schemas` (provided by GLib) for installing from source.

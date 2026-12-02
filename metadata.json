@@ -5,7 +5,6 @@
   "settings-schema": "org.gnome.shell.extensions.netmeter",
   "gettext-domain": "netmeter",
   "shell-version": [
-    "45",
     "46",
     "47",
     "48",
