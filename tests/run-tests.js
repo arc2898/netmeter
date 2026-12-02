@@ -119,7 +119,7 @@ equal(cycle.startKey, '2026-01-28', 'billing day clamps to 28');
 // Usage store
 
 const store = tempStore('store');
-equal(store.load(), false, 'fresh store has no file');
+equal(await store.load(), false, 'fresh store has no file');
 
 store.addUsage('2026-12-01', 'wlan0', 'wifi:Home', 1000, 200);
 store.addUsage('2026-12-01', 'eth0', 'ethernet:Office', 500, 100);
@@ -166,7 +166,7 @@ store.setBootId('test-boot');
 assert(store.saveNow(), 'store saves to disk');
 
 const loaded = new UsageStore({path: store.path, saveDelay: 3600});
-equal(loaded.load(), true, 'store loads saved file');
+equal(await loaded.load(), true, 'store loads saved file');
 equal(loaded.getLifetime().total, 2150, 'lifetime survives reload');
 equal(loaded.data.counters.wlan0.rx, 12345, 'counters survive reload');
 
@@ -207,10 +207,10 @@ const sampler = new NetworkSampler({
     onTick: (down, up) => samples.push({down, up}),
 });
 sampler._bootId = 'test-boot';
-sampler._seedBaseline();
+await sampler._seedBaseline();
 sampler._lastTime = GLib.get_monotonic_time() - 1_000_000;
 sampler._day = dateKey(new Date());
-sampler._tick();
+await sampler._tick();
 
 let today = samplerStore.getToday();
 equal(today.rx, 500, 'sampler counts download delta');
@@ -224,16 +224,16 @@ counters = new Map([
     ['lo', {rx: 1999, tx: 1999}],
 ]);
 sampler._lastTime = GLib.get_monotonic_time() - 1_000_000;
-sampler._tick();
+await sampler._tick();
 today = samplerStore.getToday();
 equal(today.rx, 800, 'sampler accumulates deltas');
 equal(today.tx, 150, 'sampler accumulates upload deltas');
 
 // Interface disappearing and reappearing must not add the old cumulative value.
 counters = new Map([['lo', {rx: 1, tx: 1}]]);
-sampler._tick();
+await sampler._tick();
 counters = new Map([['eth0', {rx: 1000, tx: 300}]]);
-sampler._tick();
+await sampler._tick();
 equal(samplerStore.getToday().rx, 800, 'reappearing interface resets baseline');
 
 // ---------------------------------------------------------------------------

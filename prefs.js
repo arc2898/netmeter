@@ -367,25 +367,43 @@ export default class NetMeterPreferences extends ExtensionPreferences {
         });
 
         const store = new UsageStore();
-        store.load();
-
-        const lifetime = store.getLifetime();
-        const month = store.getMonth();
-        const cycleData = store.getCycle(new Date(), settings.get_uint('billing-day'));
 
         const historyGroup = new Adw.PreferencesGroup({
             title: _('Stored usage'),
             description: _('Totals from the local statistics file.'),
         });
 
-        historyGroup.add(infoRow(_('Recorded days'), String(store.getRecordedDays())).row);
-        historyGroup.add(infoRow(_('Lifetime download'), formatBytes(lifetime.rx)).row);
-        historyGroup.add(infoRow(_('Lifetime upload'), formatBytes(lifetime.tx)).row);
-        historyGroup.add(infoRow(_('This month'), formatBytes(month.total)).row);
-        historyGroup.add(infoRow(_('Current plan cycle'),
-            `${formatBytes(cycleData.total)} \u00b7 ${_('resets')} ` +
-            `${formatDate(cycleData.cycle.nextStartKey)}`).row);
+        const daysRow = infoRow(_('Recorded days'), '…');
+        const lifetimeRow = infoRow(_('Lifetime download'), '…');
+        const uploadRow = infoRow(_('Lifetime upload'), '…');
+        const monthRow = infoRow(_('This month'), '…');
+        const cycleRow = infoRow(_('Current plan cycle'), '…');
+        historyGroup.add(daysRow.row);
+        historyGroup.add(lifetimeRow.row);
+        historyGroup.add(uploadRow.row);
+        historyGroup.add(monthRow.row);
+        historyGroup.add(cycleRow.row);
         page.add(historyGroup);
+
+        store.load().then(() => {
+            const lifetime = store.getLifetime();
+            const month = store.getMonth();
+            const cycleData = store.getCycle(new Date(),
+                settings.get_uint('billing-day'));
+
+            daysRow.label.text = String(store.getRecordedDays());
+            lifetimeRow.label.text = formatBytes(lifetime.rx);
+            uploadRow.label.text = formatBytes(lifetime.tx);
+            monthRow.label.text = formatBytes(month.total);
+            cycleRow.label.text =
+                `${formatBytes(cycleData.total)} \u00b7 ${_('resets')} ` +
+                `${formatDate(cycleData.cycle.nextStartKey)}`;
+        }).catch(error => {
+            console.warn(`NetMeter: could not load history: ${error.message}`);
+        }).finally(() => {
+            // Flush any pruning done while loading.
+            store.destroy();
+        });
 
         const resetGroup = new Adw.PreferencesGroup({
             title: _('Reset'),
@@ -413,17 +431,14 @@ export default class NetMeterPreferences extends ExtensionPreferences {
         aboutGroup.add(infoRow(_('Data file'), getDataPath()).row);
         page.add(aboutGroup);
 
-        // All values have been read; flush any pruning done while loading.
-        store.destroy();
-
         return page;
     }
 
     _confirmReset(window, settings) {
-        const applyReset = () => {
+        const applyReset = async () => {
             try {
                 const store = new UsageStore();
-                store.load();
+                await store.load();
                 store.reset();
                 store.destroy();
             } catch (error) {

@@ -77,7 +77,7 @@ class NetMeterIndicator extends PanelMenu.Button {
         this._buildPanel();
         this._buildMenu();
 
-        this.menu.connect('open-state-changed', (_menu, isOpen) => {
+        this._menuStateId = this.menu.connect('open-state-changed', (_menu, isOpen) => {
             if (isOpen) {
                 const now = new Date();
                 this._network.refresh();
@@ -663,6 +663,10 @@ class NetMeterIndicator extends PanelMenu.Button {
     }
 
     destroy() {
+        if (this._menuStateId) {
+            this.menu.disconnect(this._menuStateId);
+            this._menuStateId = 0;
+        }
         this._appDescriptions?.clear();
         this._activeApps = [];
         super.destroy();
@@ -830,14 +834,16 @@ class NetMeterIndicator extends PanelMenu.Button {
 });
 
 export default class NetMeterExtension extends Extension {
-    enable() {
+    async enable() {
         this._settings = this.getSettings();
         this._tickCount = 0;
 
         this._store = new UsageStore({
             retentionDays: this._settings.get_uint('retention-days'),
         });
-        this._store.load();
+        await this._store.load();
+        if (!this._settings)
+            return;
 
         this._network = new NetworkMonitor({
             settings: this._settings,
